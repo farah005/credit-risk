@@ -1,0 +1,2 @@
+date,heure,age,revenu,montant_pret,taux_interet,grade,probabilite_defaut,decision,niveau_risque
+2026-09-07,22:35:06,33.0,45000.0,10000.0,12.5,B,0.2057,✅ RISQUE FAIBLE — Prêt recommandé,FAIBLE
