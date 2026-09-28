@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Composant Décision 3 Zones — Amen Bank</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      padding: 40px 20px;
+      margin: 0;
+      color: #1f2937;
+    }
+
+    .demo-wrapper {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .demo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+      padding: 16px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      align-items: center;
+    }
+
+    .demo-btn {
+      padding: 8px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .demo-btn-accord {
+      background-color: #d5f5e3;
+      color: #1e8449;
+      border-color: #2ecc71;
+    }
+    .demo-btn-accord:hover {
+      background-color: #bbf0d0;
+    }
+    .demo-btn-revue {
+      background-color: #fdebd0;
+      color: #b9770e;
+      border-color: #f39c12;
+    }
+    .demo-btn-revue:hover {
+      background-color: #fbdba8;
+    }
+    .demo-btn-refus {
+      background-color: #fadbd8;
+      color: #922b21;
+      border-color: #e74c3c;
+    }
+    .demo-btn-refus:hover {
+      background-color: #f6c0bb;
+    }
+
+    /* ══════════════════════════════════════════════════════════
+       COMPOSANT VISUEL DÉCISION 3 ZONES (CSS PUR AUTONOME)
+       ══════════════════════════════════════════════════════════ */
+    .decision-card {
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+      transition: all 0.3s ease;
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    /* Zone Accord Automatique (WCAG AA : texte #1e8449 sur fond #d5f5e3) */
+    .decision-card.zone-accord {
+      background-color: #d5f5e3;
+      border: 2px solid #2ecc71;
+      color: #1e8449;
+    }
+
+    /* Zone Revue Humaine (WCAG AA : texte #b9770e sur fond #fdebd0) */
+    .decision-card.zone-revue {
+      background-color: #fdebd0;
+      border: 2px solid #f39c12;
+      color: #b9770e;
+    }
+
+    /* Zone Refus Automatique (WCAG AA : texte #922b21 sur fond #fadbd8) */
+    .decision-card.zone-refus {
+      background-color: #fadbd8;
+      border: 2px solid #e74c3c;
+      color: #922b21;
+    }
+
+    .decision-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .decision-icon-badge {
+      font-size: 38px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .decision-title-area h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: inherit;
+    }
+
+    .decision-title-area p {
+      margin: 4px 0 0 0;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: inherit;
+      opacity: 0.95;
+    }
+
+    .decision-score-block {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .decision-score-number {
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -1px;
+      color: inherit;
+      font-feature-settings: "tnum";
+    }
+
+    .decision-score-subtitle {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: inherit;
+      opacity: 0.9;
+    }
+
+    .decision-thresholds-bar {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      color: inherit;
+      opacity: 0.85;
+    }
+
+    /* Jauge horizontale */
+    .decision-gauge-container {
+      position: relative;
+      width: 100%;
+      margin-top: 14px;
+      margin-bottom: 8px;
+    }
+
+    .decision-gauge-track {
+      display: flex;
+      width: 100%;
+      height: 18px;
+      border-radius: 9px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.15);
+    }
+
+    .gauge-segment-vert {
+      background-color: #2ecc71;
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    .gauge-segment-orange {
+      background-color: #f39c12;
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    .gauge-segment-rouge {
+      background-color: #e74c3c;
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    /* Curseur dynamique */
+    .decision-gauge-cursor {
+      position: absolute;
+      top: -10px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 10;
+      transition: left 0.4s ease;
+      pointer-events: none;
+    }
+
+    .cursor-tag {
+      background: #111827;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      margin-bottom: 1px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    }
+
+    .cursor-arrow {
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid #111827;
+    }
+
+    .cursor-line {
+      width: 2.5px;
+      height: 24px;
+      background-color: #111827;
+      box-shadow: 0 0 2px rgba(255, 255, 255, 0.9);
+    }
+
+    /* Graduations / Labels sous la jauge */
+    .decision-gauge-labels {
+      position: relative;
+      width: 100%;
+      height: 24px;
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: inherit;
+      opacity: 0.85;
+    }
+
+    .gauge-label-0 {
+      position: absolute;
+      left: 0;
+      transform: none;
+    }
+
+    .gauge-label-accept {
+      position: absolute;
+      left: 8%;
+      transform: translateX(-50%);
+    }
+
+    .gauge-label-reject {
+      position: absolute;
+      left: 62%;
+      transform: translateX(-50%);
+    }
+
+    .gauge-label-100 {
+      position: absolute;
+      right: 0;
+      transform: none;
+    }
+
+    @media (max-width: 600px) {
+      .decision-card {
+        padding: 18px 16px;
+      }
+      .decision-score-number {
+        font-size: 32px;
+      }
+      .decision-title-area h2 {
+        font-size: 19px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="demo-wrapper">
+    <h3 style="margin-top:0;">Démonstration du Bloc de Décision (3 Zones)</h3>
+    <p style="font-size: 13px; color: #64748B;">
+      Testez les 3 réponses simulées de l'API FastAPI :
+    </p>
+
+    <div class="demo-controls">
+      <button class="demo-btn demo-btn-accord" onclick="testerAccord()">
+        ✅ Tester Accord (5.2%)
+      </button>
+      <button class="demo-btn demo-btn-revue" onclick="testerRevue()">
+        ⚠️ Tester Revue Humaine (34.1%)
+      </button>
+      <button class="demo-btn demo-btn-refus" onclick="testerRefus()">
+        ❌ Tester Refus (78.9%)
+      </button>
+    </div>
+
+    <!-- Conteneur injecté dynamiquement par JS -->
+    <div id="decision-container"></div>
+  </div>
+
+  <script>
+    /**
+     * Fonction principale prête pour l'intégration avec FastAPI
+     * @param {Object} data - Réponse de l'endpoint /predict
+     * {
+     *   "probabilite_defaut": 0.052,
+     *   "decision": "ACCORD_AUTO",
+     *   "T_accept": 0.08,
+     *   "T_reject": 0.62
+     * }
+     */
+    function afficherDecision(data) {
+      const container = document.getElementById("decision-container");
+      if (!container) return;
+
+      const prob = typeof data.probabilite_defaut === 'number' ? data.probabilite_defaut : 0.0;
+      const tAccept = typeof data.T_accept === 'number' ? data.T_accept : 0.08;
+      const tReject = typeof data.T_reject === 'number' ? data.T_reject : 0.62;
+
+      let zoneClass = "zone-accord";
+      let icone = "✅";
+      let titre = "Accord Automatique";
+      let message = "Le profil présente un risque faible. Le crédit peut être accordé.";
+
+      if (prob <= tAccept) {
+        zoneClass = "zone-accord";
+        icone = "✅";
+        titre = "Accord Automatique";
+        message = "Le profil présente un risque faible. Le crédit peut être accordé.";
+      } else if (prob < tReject) {
+        zoneClass = "zone-revue";
+        icone = "⚠️";
+        titre = "Revue Humaine Requise";
+        message = "Dossier intermédiaire. Analyse complémentaire recommandée par un analyste.";
+      } else {
+        zoneClass = "zone-refus";
+        icone = "❌";
+        titre = "Refus Automatique";
+        message = "Le profil présente un risque trop élevé. Le dossier est refusé.";
+      }
+
+      const pctScore = (prob * 100).toFixed(1) + "%";
+      const wVert = (tAccept * 100).toFixed(2);
+      const wOrange = ((tReject - tAccept) * 100).toFixed(2);
+      const wRouge = ((1 - tReject) * 100).toFixed(2);
+
+      // Borne le curseur entre 1% et 99%
+      const cursorLeft = Math.min(Math.max(prob * 100, 1), 99).toFixed(2);
+
+      container.innerHTML = `
+        <div class="decision-card ${zoneClass}">
+          <div class="decision-header">
+            <div class="decision-icon-badge">${icone}</div>
+            <div class="decision-title-area">
+              <h2>${titre}</h2>
+              <p>${message}</p>
+            </div>
+          </div>
+
+          <div class="decision-score-block">
+            <span class="decision-score-number">${pctScore}</span>
+            <span class="decision-score-subtitle">Probabilité de défaut estimée par le modèle</span>
+          </div>
+
+          <div class="decision-thresholds-bar">
+            Seuil accord : ${(tAccept * 100).toFixed(1)}% | Seuil refus : ${(tReject * 100).toFixed(1)}%
+          </div>
+
+          <div class="decision-gauge-container">
+            <div class="decision-gauge-cursor" style="left: ${cursorLeft}%;">
+              <div class="cursor-tag">${pctScore}</div>
+              <div class="cursor-arrow"></div>
+              <div class="cursor-line"></div>
+            </div>
+            <div class="decision-gauge-track">
+              <div class="gauge-segment-vert" style="width: ${wVert}%;"></div>
+              <div class="gauge-segment-orange" style="width: ${wOrange}%;"></div>
+              <div class="gauge-segment-rouge" style="width: ${wRouge}%;"></div>
+            </div>
+          </div>
+
+          <div class="decision-gauge-labels">
+            <span class="gauge-label-0">0%</span>
+            <span class="gauge-label-accept" style="left: ${wVert}%;">${(tAccept * 100).toFixed(1)}% (Accord)</span>
+            <span class="gauge-label-reject" style="left: ${(tReject * 100).toFixed(1)}%;">${(tReject * 100).toFixed(1)}% (Refus)</span>
+            <span class="gauge-label-100">100%</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // Fonctions de test pour la démo
+    function testerAccord() {
+      afficherDecision({
+        probabilite_defaut: 0.052,
+        decision: "ACCORD_AUTO",
+        T_accept: 0.08,
+        T_reject: 0.62
+      });
+    }
+
+    function testerRevue() {
+      afficherDecision({
+        probabilite_defaut: 0.341,
+        decision: "REVUE_HUMAINE",
+        T_accept: 0.08,
+        T_reject: 0.62
+      });
+    }
+
+    function testerRefus() {
+      afficherDecision({
+        probabilite_defaut: 0.789,
+        decision: "REFUS_AUTO",
+        T_accept: 0.08,
+        T_reject: 0.62
+      });
+    }
+
+    // Affichage initial par défaut
+    testerAccord();
+  </script>
+</body>
+</html>

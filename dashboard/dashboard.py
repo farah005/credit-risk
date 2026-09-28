@@ -1,5 +1,5 @@
 # ============================================================
-# dashboard.py — Point d'entrée principal
+# dashboard.py — Dashboard professionnel Amen Bank
 # ============================================================
 
 import streamlit as st
@@ -7,109 +7,128 @@ import requests
 import sys
 import os
 
-# Ajouter le dossier parent au path
-sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+sys.path.insert(0, os.path.dirname(__file__))
 
-# Imports des composants
 from auth import est_connecte, afficher_page_connexion, deconnecter
+from assets.images_b64 import SIEGE_B64
 from components.styles     import get_css
-from components.header     import afficher_header, afficher_sidebar
+from components.header     import afficher_hero, afficher_sidebar
 from components.formulaire import afficher_formulaire
-from components.resultats  import (afficher_resultats,
-                                   afficher_ecran_accueil)
+from components.resultats  import afficher_resultats, afficher_ecran_accueil
 from components.historique import afficher_historique, afficher_statistiques
 
-# ─── Config page ──────────────────────────────────────────
+# ─── Config ───────────────────────────────────────────────
 st.set_page_config(
-    page_title="Amen Bank — Scoring de Crédit",
+    page_title="Scoring de Crédit — Amen Bank",
     page_icon="🏦",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# ─── Injection CSS ────────────────────────────────────────
-st.markdown(get_css(), unsafe_allow_html=True)
-
 API_URL = "http://localhost:8000"
 
 def verifier_api():
     try:
-        r = requests.get(f"{API_URL}/health", timeout=3)
-        return r.status_code == 200
+        return requests.get(f"{API_URL}/health", timeout=2).status_code == 200
     except:
         return False
 
 # ═══════════════════════════════════════════════════════════
-# VÉRIFICATION AUTHENTIFICATION
+# AUTHENTIFICATION
 # ═══════════════════════════════════════════════════════════
 if not est_connecte():
     afficher_page_connexion()
     st.stop()
 
 # ═══════════════════════════════════════════════════════════
-# DASHBOARD PRINCIPAL (utilisateur connecté)
+# DASHBOARD (utilisateur connecté)
 # ═══════════════════════════════════════════════════════════
-api_ok = verifier_api()
 
-# ── Header ────────────────────────────────────────────────
-afficher_header(api_ok)
+# ── CSS global ────────────────────────────────────────────
+st.markdown(get_css(SIEGE_B64), unsafe_allow_html=True)
 
 # ── Sidebar ───────────────────────────────────────────────
 page = afficher_sidebar(
-    nom        = st.session_state["nom"],
-    prenom     = st.session_state["prenom"],
-    role       = st.session_state["role"],
-    email      = st.session_state["email"],
-    heure      = st.session_state["heure_connexion"],
+    nom            = st.session_state["nom"],
+    prenom         = st.session_state["prenom"],
+    role           = st.session_state["role"],
+    email          = st.session_state["email"],
+    heure          = st.session_state["heure"],
     deconnecter_fn = deconnecter
 )
 
-# ═══════════════════════════════════════════════════════════
-# PAGE 1 : Analyse Client
-# ═══════════════════════════════════════════════════════════
-if page == "🔍 Analyse Client":
-    col_form, col_result = st.columns([1, 1.2], gap="large")
+# ── Hero banner ───────────────────────────────────────────
+afficher_hero()
 
-    with col_form:
-        donnees, analyser = afficher_formulaire()
+# ── Contenu principal ─────────────────────────────────────
+st.markdown(
+    "<div class='main-content'>",
+    unsafe_allow_html=True
+)
 
-    with col_result:
-        st.markdown("""
-        <p class="section-titre">📊 Résultat de l'Analyse</p>
-        """, unsafe_allow_html=True)
-
-        if not analyser:
-            afficher_ecran_accueil()
-        else:
-            if not api_ok:
-                st.error("❌ L'API est hors ligne ! Lancez api.py d'abord.")
-            else:
-                with st.spinner("🔄 Analyse en cours..."):
-                    try:
-                        response = requests.post(
-                            f"{API_URL}/predict",
-                            json=donnees, timeout=10
-                        )
-                        afficher_resultats(response.json())
-                    except Exception as e:
-                        st.error(f"❌ Erreur : {str(e)}")
+api_ok = verifier_api()
+if not api_ok:
+    st.warning("L'API est hors ligne. Lancez api.py pour activer les prédictions.")
 
 # ═══════════════════════════════════════════════════════════
-# PAGE 2 : Historique
+# PAGE 1 — Analyse client
 # ═══════════════════════════════════════════════════════════
-elif page == "📜 Historique":
+if page == "Analyse client":
+    # ── Formulaire en pleine largeur (sections horizontales) ──
+    donnees, analyser, client_info = afficher_formulaire()
+
+    st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
+
+    # ── Résultat de l'analyse, affiché après le formulaire ──
+    titre_client = ""
+    if client_info["prenom"] or client_info["nom"]:
+        titre_client = f' — {client_info["prenom"]} {client_info["nom"]}'.strip()
+
+    st.markdown(f"""
+    <div class="panel-title" style="
+      font-size:14px; font-weight:600; color:#111;
+      margin-bottom:16px; padding-bottom:12px;
+      border-bottom:1px solid #F3F4F6;">
+      Résultat de l'analyse{titre_client}
+    </div>
+    """, unsafe_allow_html=True)
+
+    if not analyser:
+        afficher_ecran_accueil()
+    elif not api_ok:
+        st.error("API hors ligne — impossible d'analyser.")
+    else:
+        with st.spinner("Analyse en cours..."):
+            try:
+                r = requests.post(
+                    f"{API_URL}/predict",
+                    json=donnees, timeout=10
+                )
+                afficher_resultats(r.json())
+            except Exception as e:
+                st.error(f"Erreur : {e}")
+
+# ═══════════════════════════════════════════════════════════
+# PAGE 2 — Historique
+# ═══════════════════════════════════════════════════════════
+elif page == "Historique":
     afficher_historique()
 
 # ═══════════════════════════════════════════════════════════
-# PAGE 3 : Statistiques
+# PAGE 3 — Statistiques
 # ═══════════════════════════════════════════════════════════
-elif page == "📊 Statistiques":
+elif page == "Statistiques":
     afficher_statistiques()
 
-# ─── Footer ───────────────────────────────────────────────
+# ── Footer ────────────────────────────────────────────────
+st.markdown("</div>", unsafe_allow_html=True)
 st.markdown("""
-<div class="footer">
-    🏦 <b>Amen Bank</b> — Scoring de Crédit par Intelligence Artificielle<br>
-    Projet PFA — ENIT 2024/2025 | Modèle XGBoost | Explicabilité SHAP
+<div class="dash-footer">
+  <div class="dash-footer-left">
+    Amen Bank — Espace Décisionnel de Crédit
+  </div>
+  <div class="dash-footer-right">
+    © 2025 Amen Bank
+  </div>
 </div>
 """, unsafe_allow_html=True)
